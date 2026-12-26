@@ -5,67 +5,12 @@ import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-
-data class CoffeeQuestion(
-    val questionText: String,
-    val options: List<String>,
-    val correctIndex: Int
-)
+import java.io.BufferedReader
+import java.io.InputStreamReader
 
 class QuizActivity : AppCompatActivity() {
 
-    private val questions = listOf(
-        CoffeeQuestion(
-            questionText = "Что взбивается вместе с эспрессо при приготовлении классического Рафа в «Мола Мола»?",
-            options = listOf(
-                "Сливки и ванильный сахар",
-                "Тоник и лёд",
-                "Апельсиновый сок",
-                "Взбитые белки"
-            ),
-            correctIndex = 0
-        ),
-        CoffeeQuestion(
-            questionText = "Какой сок сочетают с эспрессо в кофейном бамбле?",
-            options = listOf(
-                "Яблочный",
-                "Апельсиновый",
-                "Вишнёвый",
-                "Гранатовый"
-            ),
-            correctIndex = 1
-        ),
-        CoffeeQuestion(
-            questionText = "Из чего состоит классический Флэт Уайт?",
-            options = listOf(
-                "Эспрессо и горячая вода",
-                "Двойной эспрессо и тонкий слой молочной пены",
-                "Холодный кофе и сливки",
-                "Эспрессо и сгущённое молоко"
-            ),
-            correctIndex = 1
-        ),
-        CoffeeQuestion(
-            questionText = "Что добавляют в Моккачино, чтобы получить шоколадный вкус?",
-            options = listOf(
-                "Шоколадный сироп или какао",
-                "Мятный сироп",
-                "Карамельный соус",
-                "Корицу и кардамон"
-            ),
-            correctIndex = 0
-        ),
-        CoffeeQuestion(
-            questionText = "Какие два главных ингредиента у напитка Эспрессо-тоник?",
-            options = listOf(
-                "Эспрессо и молоко",
-                "Американо и сливки",
-                "Эспрессо и тоник",
-                "Матча и эспрессо"
-            ),
-            correctIndex = 2
-        )
-    )
+    private val questionList = mutableListOf<Question>()
 
     private var currentIndex = 0
     private var score = 0
@@ -80,12 +25,25 @@ class QuizActivity : AppCompatActivity() {
 
         tvQuestionProgress = findViewById(R.id.tvQuestionProgress)
         tvQuestion = findViewById(R.id.tvQuestion)
+
         answerButtons = listOf(
             findViewById(R.id.btnAnswer1),
             findViewById(R.id.btnAnswer2),
             findViewById(R.id.btnAnswer3),
             findViewById(R.id.btnAnswer4)
         )
+
+        loadQuestionsFromAssets()
+
+        if (questionList.isEmpty()) {
+            Toast.makeText(
+                this,
+                "Вопросы не найдены",
+                Toast.LENGTH_LONG
+            ).show()
+            finish()
+            return
+        }
 
         showQuestion()
 
@@ -96,17 +54,56 @@ class QuizActivity : AppCompatActivity() {
         }
     }
 
+    private fun loadQuestionsFromAssets() {
+        questionList.clear()
+
+        BufferedReader(
+            InputStreamReader(
+                assets.open("questions.txt"),
+                Charsets.UTF_8
+            )
+        ).use { reader ->
+
+            var line = reader.readLine()
+
+            while (line != null) {
+                val parts = line.split("|").map { it.trim() }
+
+                if (parts.size == 6) {
+                    val correctIndex = parts[5].toIntOrNull()
+
+                    if (correctIndex != null && correctIndex in 0..3) {
+                        questionList.add(
+                            Question(
+                                questionText = parts[0],
+                                options = parts.subList(1, 5),
+                                correctIndex = correctIndex
+                            )
+                        )
+                    }
+                }
+
+                line = reader.readLine()
+            }
+        }
+    }
+
     private fun showQuestion() {
-        val item = questions[currentIndex]
-        tvQuestionProgress.text = "Вопрос ${currentIndex + 1} из ${questions.size}"
+        val item = questionList[currentIndex]
+
+        tvQuestionProgress.text =
+            "Вопрос ${currentIndex + 1} из ${questionList.size}"
+
         tvQuestion.text = item.questionText
+
         answerButtons.forEachIndexed { index, button ->
             button.text = item.options[index]
         }
     }
 
     private fun handleAnswer(selectedIndex: Int) {
-        val currentQuestion = questions[currentIndex]
+        val currentQuestion = questionList[currentIndex]
+
         if (selectedIndex == currentQuestion.correctIndex) {
             score++
             Toast.makeText(this, "Верно!", Toast.LENGTH_SHORT).show()
@@ -115,14 +112,16 @@ class QuizActivity : AppCompatActivity() {
         }
 
         currentIndex++
-        if (currentIndex < questions.size) {
+
+        if (currentIndex < questionList.size) {
             showQuestion()
         } else {
             Toast.makeText(
                 this,
-                "Викторина завершена! Счёт: $score из ${questions.size}",
+                "Викторина завершена! Счёт: $score из ${questionList.size}",
                 Toast.LENGTH_LONG
             ).show()
+
             finish()
         }
     }
