@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import java.io.BufferedReader
 import java.io.InputStreamReader
+import android.content.Intent
 
 class QuizActivity : AppCompatActivity() {
 
@@ -116,12 +117,10 @@ class QuizActivity : AppCompatActivity() {
         if (currentIndex < questionList.size) {
             showQuestion()
         } else {
-            Toast.makeText(
-                this,
-                "Викторина завершена! Счёт: $score из ${questionList.size}",
-                Toast.LENGTH_LONG
-            ).show()
-
+            val intent = Intent(this, ResultActivity::class.java)
+            intent.putExtra("score", score)
+            intent.putExtra("totalQuestions", questionList.size)
+            startActivity(intent)
             finish()
         }
     }
